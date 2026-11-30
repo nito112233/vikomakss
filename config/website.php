@@ -10,7 +10,7 @@ return [
     'mobile_link' => '+37129143349',
     'address' => 'Brīvības iela 132–19',
     'city' => 'Rīga, LV-1012',
-    'legal_address' => 'Berģu iela 9–4, Rīga, LV-1024',
+    'legal_address' => 'Brīvības iela 132–19, Rīga, LV-1012',
     'registration' => '50003163481',
     'vat' => 'LV50003163481',
     'source' => 'https://vikomakss.lv/lv/kontakti',

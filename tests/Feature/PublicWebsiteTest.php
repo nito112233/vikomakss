@@ -55,8 +55,8 @@ class PublicWebsiteTest extends TestCase
     public function test_portfolio_shows_all_published_projects_without_category_filters(): void
     {
         $this->freezeTime();
-        Project::factory()->create(['category' => 'hospitality', 'title' => ['lv' => 'Viesnīcas projekts']]);
-        Project::factory()->create(['category' => 'public', 'title' => ['lv' => 'Biroja projekts']]);
+        Project::factory()->create(['title' => ['lv' => 'Viesnīcas projekts']]);
+        Project::factory()->create(['title' => ['lv' => 'Biroja projekts']]);
         Project::factory()->draft()->create(['title' => ['lv' => 'Nepublicēts projekts']]);
 
         $this->get('/projekti?category=hospitality')
@@ -75,7 +75,7 @@ class PublicWebsiteTest extends TestCase
             'slug' => 'sample-project',
             'title' => ['lv' => 'Projekta nosaukums', 'en' => 'Translated project name'],
             'description' => ['lv' => 'Projekta apraksts', 'en' => 'Translated project description'],
-            'location' => 'Stokholma, Zviedrija',
+            'location' => ['lv' => 'Stokholma, Zviedrija', 'en' => 'Stockholm, Sweden'],
             'area' => 2390,
         ]);
 
@@ -97,6 +97,21 @@ class PublicWebsiteTest extends TestCase
 
         $this->get('/projekti/sample-project')->assertNotFound();
         $this->get('/en/projects/sample-project')->assertNotFound();
+    }
+
+    public function test_optional_empty_content_and_a_custom_translated_location_render_correctly(): void
+    {
+        Project::factory()->create([
+            'summary' => null, 'description' => null, 'services' => null,
+            'location' => ['lv' => 'Cēsis, Latvija', 'en' => 'Cesis, Latvia'],
+            'image' => 'projects/uploaded-photo.jpg',
+        ]);
+
+        $this->get('/en/projects')->assertOk()
+            ->assertSee('Cesis, Latvia')->assertDontSee('Cēsis, Latvija')
+            ->assertSee('/storage/projects/uploaded-photo.jpg')
+            ->assertDontSee('project-dialog-scope');
+        $this->get('/projekti')->assertOk()->assertSee('Cēsis, Latvija');
     }
 
     public function test_future_projects_are_not_public(): void

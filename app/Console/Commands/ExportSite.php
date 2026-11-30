@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Models\Project;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -9,6 +10,7 @@ use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\Vite;
 use RuntimeException;
@@ -87,6 +89,17 @@ class ExportSite extends Command
             File::copyDirectory(public_path('build/assets'), $outputPath.'/build/assets');
             File::copyDirectory(public_path('images'), $outputPath.'/images');
             File::copy(public_path('favicon.svg'), $outputPath.'/favicon.svg');
+
+            foreach (Project::published()->pluck('image')->unique() as $image) {
+                if (! str_starts_with($image, 'images/')) {
+                    if (! Storage::disk('public')->exists($image)) {
+                        throw new RuntimeException('Missing project image: '.$image);
+                    }
+
+                    File::ensureDirectoryExists(dirname($outputPath.'/storage/'.$image));
+                    File::copy(Storage::disk('public')->path($image), $outputPath.'/storage/'.$image);
+                }
+            }
 
             foreach (File::allFiles($outputPath.'/build/assets') as $file) {
                 if ($file->getExtension() === 'css') {

@@ -16,11 +16,9 @@ class ProjectFactory extends Factory
             'summary' => ['lv' => 'Ventilācijas sistēma.', 'en' => 'Ventilation system.'],
             'description' => ['lv' => 'Projektā veikta ventilācijas sistēmas izbūve.', 'en' => 'Ventilation installation for the project.'],
             'image' => 'images/legacy/saeima.jpg',
-            'category' => 'public',
             'services' => ['ventilation'],
-            'location' => 'Rīga',
+            'location' => ['lv' => 'Rīga, Latvija', 'en' => 'Riga, Latvia'],
             'is_featured' => false,
-            'sort_order' => 0,
             'published_at' => now()->subMinute(),
             'source_url' => 'https://vikomakss.lv/lv/lielie-projekti',
         ];

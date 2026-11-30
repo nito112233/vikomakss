@@ -6,6 +6,7 @@ use App\Models\Project;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Vite;
 use Tests\TestCase;
 
@@ -88,6 +89,33 @@ class ExportSiteTest extends TestCase
         $this->artisan('site:export', ['--url' => 'https://example.com/preview?token=secret'])->assertFailed();
         $this->artisan('site:export', ['--url' => 'https://user:secret@example.com/preview'])->assertFailed();
         $this->assertDirectoryDoesNotExist($this->fixturePath.'/storage/app/static-preview');
+    }
+
+    public function test_published_uploads_are_copied_into_the_static_preview_but_draft_uploads_are_not(): void
+    {
+        Storage::fake('public');
+        Storage::disk('public')->put('projects/public.jpg', 'public image');
+        Storage::disk('public')->put('projects/draft.jpg', 'draft image');
+        Project::factory()->create(['image' => 'projects/public.jpg']);
+        Project::factory()->draft()->create(['image' => 'projects/draft.jpg']);
+
+        $this->artisan('site:export', ['--url' => 'https://example.com/preview'])->assertSuccessful();
+
+        $output = $this->fixturePath.'/storage/app/static-preview';
+        $this->assertSame('public image', File::get($output.'/storage/projects/public.jpg'));
+        $this->assertFileDoesNotExist($output.'/storage/projects/draft.jpg');
+        $this->assertStringContainsString('https://example.com/preview/storage/projects/public.jpg', File::get($output.'/projekti/index.html'));
+    }
+
+    public function test_a_missing_uploaded_image_stops_publication(): void
+    {
+        Storage::fake('public');
+        Project::factory()->create(['image' => 'projects/missing.jpg']);
+
+        $this->artisan('site:export', ['--url' => 'https://example.com/preview'])
+            ->expectsOutput('Missing project image: projects/missing.jpg')->assertFailed();
+
+        $this->assertFileDoesNotExist($this->fixturePath.'/storage/app/static-preview/index.html');
     }
 
     public function test_a_failed_page_stops_the_export_and_removes_partial_output(): void
