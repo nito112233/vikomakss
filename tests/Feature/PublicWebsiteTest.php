@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\Project;
 use Database\Seeders\ProjectSeeder;
+use DOMDocument;
+use DOMXPath;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -17,12 +19,12 @@ class PublicWebsiteTest extends TestCase
         return [
             'Latvian home' => ['/', 'lv', 'Labs gaiss.'],
             'Latvian services' => ['/pakalpojumi', 'lv', 'Labs klimats sākas ar labu risinājumu.'],
-            'Latvian projects' => ['/projekti', 'lv', 'Ēkas mainās. Kvalitāte paliek.'],
+            'Latvian projects' => ['/projekti', 'lv', 'Ēkas mainās, kvalitāte paliek.'],
             'Latvian about' => ['/par-mums', 'lv', 'Inženierija ar atbildību.'],
             'Latvian contact' => ['/kontakti', 'lv', 'Laba sadarbība sākas ar sarunu.'],
             'English home' => ['/en', 'en', 'Better air.'],
             'English services' => ['/en/services', 'en', 'A better climate starts with the right solution.'],
-            'English projects' => ['/en/projects', 'en', 'Buildings change. Quality endures.'],
+            'English projects' => ['/en/projects', 'en', 'Buildings change, quality endures.'],
             'English about' => ['/en/about', 'en', 'Engineering with responsibility.'],
             'English contact' => ['/en/contact', 'en', 'Good partnerships start with a conversation.'],
         ];
@@ -34,7 +36,7 @@ class PublicWebsiteTest extends TestCase
         $this->get($path)
             ->assertOk()
             ->assertSee('<html lang="'.$locale.'">', false)
-            ->assertSee($heading)
+            ->assertSeeText($heading)
             ->assertDontSee('site.nav.');
     }
 
@@ -89,6 +91,39 @@ class PublicWebsiteTest extends TestCase
             ->assertSee('aria-haspopup="dialog"', false)
             ->assertDontSee('/en/projects/sample-project')
             ->assertDontSee('Projekta nosaukums');
+    }
+
+    public static function projectBatchCounts(): array
+    {
+        return [
+            'empty portfolio' => [0],
+            'fewer than nine' => [8],
+            'exactly nine' => [9],
+            'one extra project' => [10],
+            'partial final batch' => [19],
+        ];
+    }
+
+    #[DataProvider('projectBatchCounts')]
+    public function test_projects_start_with_nine_cards_and_only_offer_more_when_needed(int $count): void
+    {
+        Project::factory()->count($count)->create();
+        Project::factory()->draft()->create(['title' => ['lv' => 'Nepublicēts projekts', 'en' => 'Unpublished project']]);
+
+        foreach (['lv' => '/projekti', 'en' => '/en/projects'] as $locale => $path) {
+            $response = $this->get($path)->assertOk()->assertDontSee('Nepublicēts projekts')->assertDontSee('Unpublished project');
+            $document = new DOMDocument;
+            $document->loadHTML($response->getContent(), LIBXML_NOERROR | LIBXML_NOWARNING);
+            $xpath = new DOMXPath($document);
+
+            $this->assertCount(min(9, $count), $xpath->query('//*[@id="project-list"]/article[not(@hidden)]'));
+            $this->assertCount(max(0, $count - 9), $xpath->query('//*[@id="project-list"]/article[@hidden]'));
+            $this->assertCount($count > 9 ? 1 : 0, $xpath->query('//button[@data-project-load-more]'));
+
+            if ($count > 9) {
+                $response->assertSeeText(__('site.projects.show_more', [], $locale));
+            }
+        }
     }
 
     public function test_projects_do_not_have_individual_pages(): void

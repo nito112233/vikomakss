@@ -61,7 +61,7 @@ class ExportSiteTest extends TestCase
         foreach (PublicWebsiteTest::publicPages() as [$path, $locale, $heading]) {
             $html = File::get($output.($path === '/' ? '' : $path).'/index.html');
             $this->assertStringContainsString('<html lang="'.$locale.'">', $html);
-            $this->assertStringContainsString($heading, $html);
+            $this->assertStringContainsString($heading, strip_tags($html));
             $this->assertStringContainsString('name="robots" content="noindex, nofollow"', $html);
             $this->assertStringNotContainsString('vikomakss.test', $html);
             $this->assertStringNotContainsString('localhost:5173', $html);

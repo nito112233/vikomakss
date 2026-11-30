@@ -43,6 +43,26 @@ const projectDialog = document.querySelector('[data-project-dialog]');
 const projectContent = projectDialog?.querySelector('[data-project-content]');
 let projectTrigger = null;
 
+const projectList = document.querySelector('[data-project-list]');
+const loadMoreProjects = document.querySelector('[data-project-load-more]');
+const projectLoadControls = document.querySelector('[data-project-load-controls]');
+const projectLoadStatus = document.querySelector('[data-project-load-status]');
+
+loadMoreProjects?.addEventListener('click', () => {
+    if (!projectList) return;
+    const nextProjects = [...projectList.querySelectorAll('.project-card[hidden]')].slice(0, 9);
+    nextProjects.forEach((project) => { project.hidden = false; });
+    const remainingCount = projectList.querySelectorAll('.project-card[hidden]').length;
+    if (projectLoadControls) projectLoadControls.hidden = remainingCount === 0;
+    if (projectLoadStatus) {
+        const totalCount = projectList.querySelectorAll('.project-card').length;
+        projectLoadStatus.textContent = projectLoadStatus.dataset.progressLabel
+            .replace(':shown', totalCount - remainingCount)
+            .replace(':total', totalCount);
+    }
+    nextProjects[0]?.querySelector('.project-card-trigger')?.focus({ preventScroll: true });
+});
+
 function closeProject() {
     projectDialog?.close();
 }

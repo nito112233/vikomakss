@@ -1,5 +1,5 @@
 @props(['project'])
-<article class="project-card">
+<article {{ $attributes->class(['project-card']) }}>
     <div class="project-card-image">
         <img src="{{ $project->imageUrl() }}" alt="{{ $project->translation('title') }}" width="640" height="440" loading="lazy">
         <span class="project-card-arrow" aria-hidden="true"><x-site-icon name="expand" /></span>
